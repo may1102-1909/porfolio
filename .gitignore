@@ -1,0 +1,7 @@
+video_raw_frames/
+photos/
+dist/
+.vercel/
+
+.vercel
+.env*

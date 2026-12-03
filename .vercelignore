@@ -1,0 +1,13 @@
+*.blend
+*.blend1
+*.py
+*.png
+*.jpg
+*.md
+.git/
+.gitignore
+.env.local
+.vercel/
+dist/
+photos/
+video_raw_frames/
