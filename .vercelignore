@@ -11,3 +11,6 @@
 dist/
 photos/
 video_raw_frames/
+
+# intro runner sprite is a site asset
+!runner.png
