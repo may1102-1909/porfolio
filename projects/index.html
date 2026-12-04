@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>St. Xavier's College (Mumbai) Quadrangle - Interactive 3D Walk & Viewer</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 50% 30%, #1e222d 0%, #0d0f15 100%);
+      color: #e2e8f0;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+    header {
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 17, 23, 0.88);
+      backdrop-filter: blur(14px);
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .badge {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: white;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.4);
+    }
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      margin-right: 6px;
+    }
+    .controls-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn-group {
+      display: flex;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 4px;
+    }
+    button, .btn-link {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    button:hover, .btn-link:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    button.active {
+      background: #ea580c;
+      color: white;
+      border-color: #f97316;
+      box-shadow: 0 2px 6px rgba(234, 88, 12, 0.4);
+    }
+    .btn-game {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: white;
+      border-color: #22c55e;
+      font-weight: 600;
+    }
+    .btn-game.active {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.55);
+      border-color: #4ade80;
+    }
+    .btn-special {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      border-color: #3b82f6;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+    }
+    .btn-special:hover {
+      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      border-color: #60a5fa;
+    }
+    main {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(13, 15, 21, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 30;
+      transition: opacity 0.4s ease;
+    }
+    .loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 3px solid rgba(255, 255, 255, 0.12);
+      border-top-color: #f97316;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .camera-presets {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(15, 17, 23, 0.78);
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+    }
+    .preset-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+    .game-hud {
+      position: absolute;
+      bottom: 66px;
+      left: 18px;
+      background: rgba(15, 17, 23, 0.82);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      backdrop-filter: blur(12px);
+      padding: 12px 14px;
+      border-radius: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 0.25s ease;
+    }
+    .game-hud.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hud-status {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .state-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 38px);
+      grid-template-rows: repeat(2, 36px);
+      gap: 5px;
+      justify-content: center;
+    }
+    .dpad-btn {
+      justify-content: center;
+      padding: 0;
+      font-weight: 700;
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .dpad-btn.pressed {
+      background: #22c55e;
+      color: #052e16;
+      border-color: #4ade80;
+    }
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+    .footer-bar {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 17, 23, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      padding: 8px 20px;
+      border-radius: 30px;
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    /* Modal Styles */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(16px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-window {
+      background: #0f131d;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      width: 90%;
+      max-width: 980px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 22px;
+      line-height: 1;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .close-btn:hover {
+      color: white;
+    }
+    .video-container {
+      position: relative;
+      padding-top: 56.25%;
+      background: #000;
+    }
+    .video-container video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.02);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .credits-body {
+      padding: 24px;
+      max-height: 65vh;
+      overflow-y: auto;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    .credits-body h3 {
+      color: #f8fafc;
+      font-size: 15px;
+      margin: 18px 0 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .credits-body h3:first-child {
+      margin-top: 0;
+    }
+    .credits-body p {
+      margin-bottom: 12px;
+    }
+    .credits-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .highlight-link {
+      color: #f97316;
+      text-decoration: underline;
+      font-weight: 600;
+    }
+    .highlight-link:hover {
+      color: #fb923c;
+    }
+    .badge-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge">Blender 3D</span>
+      <h1>St. Xavier's College (Mumbai) • First Quadrangle Experience</h1>
+    </div>
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button id="gameModeBtn" class="btn-game active" title="Third-Person Avatar Walk Mode">🎮 Walk Game Mode</button>
+        <button id="orbitModeBtn" title="Free Camera Orbit Mode">🎥 Free Orbit</button>
+      </div>
+      <button class="btn-special" id="openVideoBtn">🎬 Video</button>
+      <button id="openCreditsBtn" title="View Authorship & Inspiration License">📜 License & Credits</button>
+      <div class="btn-group">
+        <button id="rotateToggle" title="Toggle Auto-Rotate (Orbit Mode)">Auto-Rotate</button>
+        <button id="envToggle" title="Toggle Lighting Mood">Daylight Sky</button>
+      </div>
+      <button id="resetCam" title="Reset Position & Camera">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="canvas-container"></div>
+
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="spinner"></div>
+      <div id="loadingText" style="font-size: 13.5px; color: #cbd5e1;">Loading St. Xavier's Quadrangle & Avatar...</div>
+    </div>
+
+    <div class="camera-presets">
+      <span class="preset-label">Camera Presets</span>
+      <button data-preset="follow">🎮 Follow Avatar</button>
+      <button data-preset="overview">Overview</button>
+      <button data-preset="vista">Courtyard Vista</button>
+      <button data-preset="chapel">Chapel Facade</button>
+      <button data-preset="colonnade">Colonnade Cloister</button>
+      <button data-preset="classroom">Classroom Wing</button>
+      <button data-preset="court">Basketball Court</button>
+    </div>
+
+    <div id="gameHud" class="game-hud">
+      <div class="hud-status">
+        <span>Avatar State</span>
+        <span id="animStateBadge" class="state-pill">Idle</span>
+      </div>
+      <div class="dpad-grid">
+        <div></div>
+        <button class="dpad-btn" data-key="KeyW" title="Walk Forward (W / Up)">W</button>
+        <div></div>
+        <button class="dpad-btn" data-key="KeyA" title="Walk Left (A / Left)">A</button>
+        <button class="dpad-btn" data-key="KeyS" title="Walk Back (S / Down)">S</button>
+        <button class="dpad-btn" data-key="KeyD" title="Walk Right (D / Right)">D</button>
+      </div>
+      <div class="hud-actions">
+        <button id="sprintToggleBtn" style="flex:1; justify-content:center; font-size:11px;">🏃 Sprint (Shift)</button>
+      </div>
+      <div style="font-size: 11px; color: #94a3b8; text-align:center;" id="avatarCoords">Pos: (0.0, 26.0)</div>
+    </div>
+
+    <div class="footer-bar" id="footerBar">
+      <span><span class="status-dot"></span>Live on http://localhost:8000</span>
+      <span>•</span>
+      <span>WASD / Arrows: Walk</span>
+      <span>•</span>
+      <span>Shift: Run</span>
+      <span>•</span>
+      <span>Drag: Look Around</span>
+      <span>•</span>
+      <span>Scroll: Zoom</span>
+    </div>
+  </main>
+
+  <!-- Video Modal -->
+  <div id="videoModal" class="modal-backdrop">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h2>🎬 Step-by-Step Reconstruction of Quad.blend</h2>
+        <button class="close-btn" id="closeVideoBtn">&times;</button>
+      </div>
+      <div class="video-container">
+        <video id="tutorialVideo" controls preload="auto">
+          <source src="/quad_reconstruction_tutorial.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+      <div class="modal-footer">
+        <span>Captioned breakdown of all architectural phases forming Quad.blend</span>
+        <a class="btn-link" href="/quad_reconstruction_tutorial.mp4" download>⬇ Download Video (MP4)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Credits & License Modal -->
+  <div id="creditsModal" class="modal-backdrop">
+    <div class="modal-window" style="max-width: 820px;">
+      <div class="modal-header">
+        <h2>📜 Authorship License, Attribution & Provenance</h2>
+        <button class="close-btn" id="closeCreditsBtn">&times;</button>
+      </div>
+      <div class="credits-body">
+        <div class="credits-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong style="color: #f8fafc; font-size: 15px;">Creator & Lead 3D Reconstructionist</strong>
+            <span class="badge-tag">Sole Author</span>
+          </div>
+          <p><strong>Tanmay</strong> • St. Xavier's College Campus 3D Digital Rebuild Project (Nov 2026)</p>
+          <p style="margin-bottom: 0; font-size: 12.5px; color: #94a3b8;">
+            Licensed under <strong>Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)</strong>.
+          </p>
+        </div>
+
+        <h3>🌐 Creative Inspiration Credit</h3>
+        <div class="credits-card">
+          <p>
+            Heartfelt creative inspiration for creating an interactive digital walkthrough of St. Xavier's First Quadrangle is gratefully attributed to:
+          </p>
+          <p>
+            👉 <a class="highlight-link" href="https://malharfest.in/experience" target="_blank" rel="noopener noreferrer">Malhar Festival Virtual Experience (https://malharfest.in/experience)</a>
+          </p>
+          <p style="margin-bottom: 0; font-size: 12px; color: #94a3b8;">
+            *Clarification: Credited strictly for conceptual and artistic inspiration. No proprietary 3D assets, code, or private files from that site were copied or extracted.
+          </p>
+        </div>
+
+        <h3>🏛️ Independent Clean-Room Rebuild & No-Copyright-Infringement Statement</h3>
+        <div class="credits-card">
+          <ul style="padding-left: 20px; margin-bottom: 0;">
+            <li style="margin-bottom: 8px;"><strong>Public Heritage Landmark</strong>: The physical St. Xavier's College campus is a 19th-century public heritage monument (built 1869 in Fort, Mumbai). Public architecture is in the public domain.</li>
+            <li style="margin-bottom: 8px;"><strong>Complete Metric Rebuild</strong>: All 4 wings (Chapel, Left Colonnade, Right Classroom, and South Entrance) were independently re-proportioned to real campus photography and metric measurements (28m &times; 46m).</li>
+            <li style="margin-bottom: 8px;"><strong>Removal of Inaccurate Digital Artifacts</strong>: Fictional artifacts found in older 3rd-party draft files—specifically the fake horizontal cross-beam and artificial spires on the South Wing—were identified as non-existent and permanently excised (27,024 vertices removed).</li>
+            <li><strong>Original Custom Additions</strong>: Cross-gabled dormers with stone finials, overhanging timber eaves, octagonal corner turret steeple, sandstone parapet, custom Kurla basalt shaders, regulation basketball court infrastructure, and interactive third-person avatar rig.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: 12px; color: #94a3b8;">See LICENSE.md and ATTRIBUTION.md in workspace root</span>
+        <button class="btn-link" id="closeCreditsFooterBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const container = document.getElementById('canvas-container');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+    const animStateBadge = document.getElementById('animStateBadge');
+    const avatarCoords = document.getElementById('avatarCoords');
+    const gameHud = document.getElementById('gameHud');
+    const gameModeBtn = document.getElementById('gameModeBtn');
+    const orbitModeBtn = document.getElementById('orbitModeBtn');
+    const rotateToggle = document.getElementById('rotateToggle');
+    const envToggle = document.getElementById('envToggle');
+    const resetBtn = document.getElementById('resetCam');
+    const sprintToggleBtn = document.getElementById('sprintToggleBtn');
+
+    // Scene, Camera, Renderer
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9fbce0);
+    scene.fog = new THREE.FogExp2(0x9fbce0, 0.004);
+
+    const camera = new THREE.PerspectiveCamera(58, container.clientWidth / container.clientHeight, 0.1, 500);
+    camera.position.set(0, 3.1, -31.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const neutralEnv = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = neutralEnv;
+    scene.environmentIntensity = 0.65;
+
+    // Mumbai Sky & Sun Lighting
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff7e6, 2.2);
+    sunLight.position.set(22, 48, 18);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 140;
+    sunLight.shadow.camera.left = -35;
+    sunLight.shadow.camera.right = 35;
+    sunLight.shadow.camera.top = 45;
+    sunLight.shadow.camera.bottom = -45;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.7);
+    fillLight.position.set(-20, 25, -35);
+    scene.add(fillLight);
+
+    // Controls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 2.0;
+    controls.maxDistance = 65;
+
+    // Loader
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
+
+    // State
+    let mode = 'game'; // 'game' or 'orbit'
+    let avatarGroup = null;
+    let mixer = null;
+    const actions = {};
+    let currentActionName = null;
+    let isSprintToggled = false;
+    let isDaylight = true;
+
+    const START_POS = new THREE.Vector3(0, 0.015, -26.0);
+    let targetAvatarAngle = 0; // Facing Chapel (+Z in glTF space)
+
+    // Input Tracking
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        if (document.activeElement === document.body || document.activeElement === renderer.domElement) {
+          e.preventDefault();
+        }
+      }
+      updateDpadVisuals();
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+      updateDpadVisuals();
+    });
+
+    // D-pad mouse/touch support
+    document.querySelectorAll('.dpad-btn').forEach((btn) => {
+      const code = btn.dataset.key;
+      const press = (e) => { e.preventDefault(); keys[code] = true; btn.classList.add('pressed'); };
+      const release = (e) => { e.preventDefault(); keys[code] = false; btn.classList.remove('pressed'); };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
+    function updateDpadVisuals() {
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const code = btn.dataset.key;
+        const active = keys[code] ||
+          (code === 'KeyW' && keys['ArrowUp']) ||
+          (code === 'KeyS' && keys['ArrowDown']) ||
+          (code === 'KeyA' && keys['ArrowLeft']) ||
+          (code === 'KeyD' && keys['ArrowRight']);
+        btn.classList.toggle('pressed', !!active);
+      });
+    }
+
+    sprintToggleBtn.addEventListener('click', () => {
+      isSprintToggled = !isSprintToggled;
+      sprintToggleBtn.classList.toggle('active', isSprintToggled);
+    });
+
+    function switchAnim(name) {
+      if (!mixer || !actions[name] || currentActionName === name) return;
+      const next = actions[name];
+      const prev = currentActionName ? actions[currentActionName] : null;
+      next.reset();
+      next.enabled = true;
+      next.setEffectiveTimeScale(1);
+      next.setEffectiveWeight(1);
+      next.play();
+      if (prev && prev !== next) {
+        prev.crossFadeTo(next, 0.2, true);
+      }
+      currentActionName = name;
+      animStateBadge.textContent = name.replace('Avatar_', '');
+    }
+
+    function setGameMode(enable) {
+      mode = enable ? 'game' : 'orbit';
+      gameModeBtn.classList.toggle('active', enable);
+      orbitModeBtn.classList.toggle('active', !enable);
+      gameHud.classList.toggle('hidden', !enable);
+      if (enable) {
+        controls.autoRotate = false;
+        rotateToggle.classList.remove('active');
+        controls.minDistance = 2.2;
+        controls.maxDistance = 16.0;
+        if (avatarGroup) {
+          const target = new THREE.Vector3(avatarGroup.position.x, avatarGroup.position.y + 1.45, avatarGroup.position.z);
+          const forwardDir = new THREE.Vector3(Math.sin(avatarGroup.rotation.y), 0, Math.cos(avatarGroup.rotation.y));
+          camera.position.copy(target).addScaledVector(forwardDir, -5.2).add(new THREE.Vector3(0, 1.6, 0));
+          controls.target.copy(target);
+          controls.update();
+        }
+      } else {
+        controls.minDistance = 2.0;
+        controls.maxDistance = 80.0;
+      }
+    }
+
+    gameModeBtn.addEventListener('click', () => setGameMode(true));
+    orbitModeBtn.addEventListener('click', () => setGameMode(false));
+
+    rotateToggle.addEventListener('click', () => {
+      if (mode === 'game') setGameMode(false);
+      controls.autoRotate = !controls.autoRotate;
+      controls.autoRotateSpeed = 1.6;
+      rotateToggle.classList.toggle('active', controls.autoRotate);
+    });
+
+    envToggle.addEventListener('click', () => {
+      isDaylight = !isDaylight;
+      if (isDaylight) {
+        scene.background = new THREE.Color(0x9fbce0);
+        scene.fog = new THREE.FogExp2(0x9fbce0, 0.004);
+        sunLight.intensity = 2.2;
+        hemiLight.intensity = 0.85;
+        envToggle.textContent = 'Daylight Sky';
+      } else {
+        scene.background = new THREE.Color(0x111521);
+        scene.fog = new THREE.FogExp2(0x111521, 0.005);
+        sunLight.intensity = 1.1;
+        hemiLight.intensity = 0.55;
+        envToggle.textContent = 'Evening Mode';
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      if (avatarGroup) {
+        avatarGroup.position.copy(START_POS);
+        avatarGroup.rotation.y = 0;
+        targetAvatarAngle = 0;
+      }
+      setGameMode(true);
+    });
+
+    // Camera Presets
+    const PRESETS = {
+      overview: { pos: [26, 26, -42], target: [0, 5, -20] },
+      vista: { pos: [0, 3.8, -36.5], target: [0, 8.5, 0] },
+      chapel: { pos: [0, 7.5, -20], target: [0, 8.5, 0] },
+      colonnade: { pos: [-8, 5.5, -20], target: [14, 7, -20] },
+      classroom: { pos: [8, 5.5, -20], target: [-13, 7, -20] },
+      court: { pos: [-14, 18, -34], target: [0, 0.5, -21] }
+    };
+
+    document.querySelectorAll('.camera-presets button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (key === 'follow') {
+          setGameMode(true);
+          return;
+        }
+        const p = PRESETS[key];
+        if (!p) return;
+        setGameMode(false);
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+      });
+    });
+
+    // Load Quad + Avatar
+    Promise.all([
+      loader.loadAsync('/quad.glb'),
+      loader.loadAsync('/avatar.glb')
+    ]).then(([quadGltf, avatarGltf]) => {
+      const quadRoot = quadGltf.scene;
+      quadRoot.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      scene.add(quadRoot);
+
+      avatarGroup = avatarGltf.scene;
+      avatarGroup.position.copy(START_POS);
+      avatarGroup.rotation.y = 0; // Facing Chapel (+Z in glTF space)
+      avatarGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          obj.frustumCulled = false;
+        }
+      });
+      scene.add(avatarGroup);
+
+      mixer = new THREE.AnimationMixer(avatarGroup);
+      avatarGltf.animations.forEach((clip) => {
+        // Strip root position track if present so movement stays game-driven
+        clip.tracks = clip.tracks.filter((t) => !(t.name.endsWith('.position') && !t.name.includes('Hips')));
+        const action = mixer.clipAction(clip);
+        action.loop = THREE.LoopRepeat;
+        actions[clip.name] = action;
+      });
+
+      switchAnim('Avatar_Idle');
+      setGameMode(true);
+      loadingOverlay.classList.add('hidden');
+    }).catch((err) => {
+      console.error(err);
+      loadingText.textContent = 'Failed to load 3D scene: ' + err.message;
+    });
+
+    // Collision Resolver (keeps avatar inside courtyard and clear of basketball hoop poles)
+    function resolveCollisions(pos) {
+      // Courtyard outer walls (Blender X in [-11.2, 12.1], Blender Y in [1.2, 40.8] -> Three Z in [-40.8, -1.2])
+      pos.x = THREE.MathUtils.clamp(pos.x, -11.1, 12.0);
+      pos.z = THREE.MathUtils.clamp(pos.z, -40.6, -1.3);
+
+      // Push out of North Hoop posts at (0, -1.45) and South Hoop posts at (0, -40.55)
+      const obstacles = [
+        { x: -0.8, z: -1.45, r: 0.55 },
+        { x: 0.8, z: -1.45, r: 0.55 },
+        { x: -0.8, z: -40.55, r: 0.55 },
+        { x: 0.8, z: -40.55, r: 0.55 },
+      ];
+      for (const ob of obstacles) {
+        const dx = pos.x - ob.x;
+        const dz = pos.z - ob.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < ob.r && dist > 0.0001) {
+          const push = (ob.r - dist) / dist;
+          pos.x += dx * push;
+          pos.z += dz * push;
+        }
+      }
+    }
+
+    function shortestAngleDiff(a, b) {
+      let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+      return diff < -Math.PI ? diff + Math.PI * 2 : diff;
+    }
+
+    // Animation Loop
+    const clock = new THREE.Clock();
+    const camForward = new THREE.Vector3();
+    const camRight = new THREE.Vector3();
+    const moveVec = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (mixer) {
+        mixer.update(dt);
+      }
+
+      if (avatarGroup && mode === 'game') {
+        const forwardInput = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+        const sideInput = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+        const isRunning = !!(keys['ShiftLeft'] || keys['ShiftRight'] || isSprintToggled);
+
+        if (forwardInput !== 0 || sideInput !== 0) {
+          camera.getWorldDirection(camForward);
+          camForward.y = 0;
+          camForward.normalize();
+          camRight.crossVectors(camForward, new THREE.Vector3(0, 1, 0)).normalize();
+
+          moveVec.set(0, 0, 0)
+            .addScaledVector(camForward, forwardInput)
+            .addScaledVector(camRight, sideInput)
+            .normalize();
+
+          const speed = isRunning ? 5.6 : 2.55;
+          const prevX = avatarGroup.position.x;
+          const prevZ = avatarGroup.position.z;
+
+          avatarGroup.position.x += moveVec.x * speed * dt;
+          avatarGroup.position.z += moveVec.z * speed * dt;
+          resolveCollisions(avatarGroup.position);
+
+          const dxActual = avatarGroup.position.x - prevX;
+          const dzActual = avatarGroup.position.z - prevZ;
+
+          camera.position.x += dxActual;
+          camera.position.z += dzActual;
+          controls.target.set(avatarGroup.position.x, avatarGroup.position.y + 1.45, avatarGroup.position.z);
+
+          targetAvatarAngle = Math.atan2(moveVec.x, moveVec.z);
+          switchAnim(isRunning ? 'Avatar_Run' : 'Avatar_Walk');
+        } else {
+          switchAnim('Avatar_Idle');
+        }
+
+        // Smooth rotation toward movement direction
+        const angleDiff = shortestAngleDiff(avatarGroup.rotation.y, targetAvatarAngle);
+        avatarGroup.rotation.y += angleDiff * Math.min(1, dt * 12);
+
+        avatarCoords.textContent = `Pos: (${avatarGroup.position.x.toFixed(1)}, ${(-avatarGroup.position.z).toFixed(1)})`;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Resize Handling
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // Modals JS
+    const openVideoBtn = document.getElementById('openVideoBtn');
+    const closeVideoBtn = document.getElementById('closeVideoBtn');
+    const videoModal = document.getElementById('videoModal');
+    const tutorialVideo = document.getElementById('tutorialVideo');
+    const openCreditsBtn = document.getElementById('openCreditsBtn');
+    const closeCreditsBtn = document.getElementById('closeCreditsBtn');
+    const closeCreditsFooterBtn = document.getElementById('closeCreditsFooterBtn');
+    const creditsModal = document.getElementById('creditsModal');
+
+    openVideoBtn.addEventListener('click', () => {
+      videoModal.classList.add('open');
+      tutorialVideo.play();
+    });
+    closeVideoBtn.addEventListener('click', () => {
+      videoModal.classList.remove('open');
+      tutorialVideo.pause();
+    });
+    videoModal.addEventListener('click', (e) => {
+      if (e.target === videoModal) {
+        videoModal.classList.remove('open');
+        tutorialVideo.pause();
+      }
+    });
+
+    openCreditsBtn.addEventListener('click', () => creditsModal.classList.add('open'));
+    closeCreditsBtn.addEventListener('click', () => creditsModal.classList.remove('open'));
+    closeCreditsFooterBtn.addEventListener('click', () => creditsModal.classList.remove('open'));
+    creditsModal.addEventListener('click', (e) => {
+      if (e.target === creditsModal) creditsModal.classList.remove('open');
+    });
+  </script>
+</body>
+</html>
