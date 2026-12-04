@@ -23,7 +23,7 @@
       color: var(--paper);
       font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
       overflow: hidden;
-      transition: background-color .9s var(--ease-io), color .9s var(--ease-io);
+      transition: background-color 1.4s var(--ease-io), color 1.4s var(--ease-io);
       -webkit-font-smoothing: antialiased;
     }
     body.light { background: var(--paper); color: var(--ink); }
@@ -65,7 +65,7 @@
     .age-line .c { display: inline-block; overflow: hidden; vertical-align: top; }
     .age-line .c > i {
       font-style: normal; display: inline-block; transform: translateY(105%);
-      transition: transform .8s var(--ease-out), opacity .9s var(--ease-out), filter .9s var(--ease-out);
+      transition: transform 1.3s var(--ease-out), opacity 1.3s var(--ease-out), filter 1.3s var(--ease-out);
     }
     .age-line.in .c > i { transform: translateY(0); }
     .age-line .w.redact::after {
@@ -85,7 +85,7 @@
       box-shadow: 0 30px 80px rgba(0, 0, 0, .18), 0 2px 6px rgba(0, 0, 0, .08);
       font-family: "Courier Prime", "Courier New", monospace; font-size: clamp(11px, 1.55vw, 14px); line-height: 1.75;
       transform: translateY(40px) rotateX(8deg); opacity: 0;
-      transition: transform 1.1s var(--ease-out), opacity .8s var(--ease-out), background-color .6s, box-shadow .6s;
+      transition: transform 1.8s var(--ease-out), opacity 1.3s var(--ease-out), background-color .6s, box-shadow .6s;
     }
     .doc.in { transform: none; opacity: 1; }
     .doc.ghost { background: transparent; box-shadow: none; }
@@ -96,9 +96,21 @@
     .doc.ghost .rule, .doc.ghost .hdr, .doc.ghost .ftr { opacity: 0; }
     .doc p { margin-bottom: 12px; text-indent: 2.2em; }
     .doc u { text-decoration: none; }
+    .doc { position: relative; }
+    .doc.flip, .doc.instant, .doc.instant * { transition: none !important; }
+    .doc .grid { overflow: hidden; }
+    .doc .ln { white-space: pre; height: 1.75em; }
+    .doc.flip .grid { font-size: .8em; line-height: 1.3; }
+    .doc.flip .ln { height: 1.3em; }
+    @media (min-width: 700px) { .doc.flip { max-width: 600px; } .doc.flip .grid { font-size: .72em; } }
+    .doc .ln .r { background: #000; color: #000; box-shadow: 0 .2em 0 #000, 0 -.2em 0 #000; }
+    .doc .stamp {
+      position: absolute; font: 26px "Archivo Black", sans-serif; letter-spacing: .08em; color: #111;
+      border: 3px solid #111; padding: 2px 10px; opacity: .85; pointer-events: none;
+    }
     .doc .t {
       display: inline-block; position: relative; opacity: 0; text-indent: 0;
-      transition: transform 1.25s var(--ease-io), opacity .6s var(--ease-out), filter .9s;
+      transition: transform 2s var(--ease-io), opacity 1s var(--ease-out), filter .9s;
       will-change: transform;
     }
     .doc.in .t { opacity: 1; }
@@ -220,7 +232,8 @@
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const rand = (a, b) => a + Math.random() * (b - a);
     let run = 0; // bumps on skip/replay so stale timelines stop
-    const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? ms * 0.35 : ms));
+    const SLOW = 1.7; // global pacing: every pause in the intro is stretched by this
+    const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? ms * 0.35 : ms * SLOW));
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
     const loader = $('#loader'), age = $('#age'), docStage = $('#docstage'), final = $('#final');
@@ -238,7 +251,7 @@
       while (p < 100) {
         if (id !== run) return false;
         const slowZone = (p > 62 && p < 70) || p > 94;
-        p = Math.min(100, p + (slowZone ? rand(0.4, 1.4) : rand(1, 5.5)));
+        p = Math.min(100, p + (slowZone ? rand(0.4, 1.4) : rand(0.6, 2.6)));
         const v = Math.floor(p);
         count.textContent = String(v).padStart(3, '0');
         fill.style.transform = `scaleX(${p / 100})`;
@@ -289,10 +302,10 @@
       buildAge();
       age.classList.remove('hidden');
       const letters = [...ageLine.querySelectorAll('i')];
-      letters.forEach((l, k) => { l.style.transitionDelay = `${k * 35}ms`; l.textContent = '0'; });
+      letters.forEach((l, k) => { l.style.transitionDelay = `${k * 60}ms`; l.textContent = '0'; });
       await frame();
       ageLine.classList.add('in');
-      await Promise.all(letters.map((l, k) => scramble(l, k * 45, reduce ? 150 : 520 + k * 22)));
+      await Promise.all(letters.map((l, k) => scramble(l, k * 70, reduce ? 150 : 900 + k * 35)));
       if (id !== run) return false;
       ageTag.classList.add('in');
       await sleep(450);
@@ -313,7 +326,7 @@
       ageLine.classList.add('scatter');
       letters.forEach((l, k) => {
         l.style.transitionDelay = `${k * 14}ms`;
-        l.style.transitionDuration = '1.1s';
+        l.style.transitionDuration = '1.8s';
         l.style.transform = `translate(${rand(-60, 60)}vw, ${rand(-70, 70)}vh) rotate(${rand(-120, 120)}deg) scale(${rand(.3, 1.6)})`;
         l.style.opacity = '0';
         l.style.filter = 'blur(6px)';
@@ -352,15 +365,115 @@
       doc.className = 'doc';
     }
 
+    /* ---------- 3b. flip-book: redaction bars line up into a running figure ---------- */
+    const CORPUS = (
+      'The subject was observed crossing the first quadrangle of St. Xavier\'s College in Mumbai at an unusual pace. ' +
+      'Records indicate repeated visits to the Gothic arches, the colonnade, the basketball court and the old library stairs. ' +
+      'Each visit produced new measurements, sketches and Blender files. Field notes describe a student who does not wait ' +
+      'for permission to start, who treats age as a number and time as material. Analysts confirm the reconstruction of ' +
+      'windows, pillars, balconies and trees from memory. Further pages were withheld. The subject continues to move. ' +
+      'Attempts to slow him down were unsuccessful. Witnesses report the sound of footsteps on stone long after dark. ' +
+      'Recommended action: follow the footsteps, enter the quad, and look around before the lights go out.'
+    ).split(' ');
+
+    // Silhouette frames pre-rendered from avatar.glb's Avatar_Run clip (12 frames, 200x250 each).
+    const RUN_SPRITE = new Image();
+    RUN_SPRITE.src = '/runner.png';
+    const RUN_FRAMES = 12, RUN_W = 200, RUN_H = 250;
+
+    function drawRunner(ctx, W, H, frame) {
+      ctx.clearRect(0, 0, W, H);
+      if (!RUN_SPRITE.complete || !RUN_SPRITE.naturalWidth) return;
+      const h = H * 0.97, w = h * RUN_W / RUN_H * 1.1;
+      ctx.drawImage(RUN_SPRITE, (frame % RUN_FRAMES) * RUN_W, 0, RUN_W, RUN_H, (W - w) / 2, H - h - H * 0.02, w, h);
+    }
+
+    // Deterministic per-page noise so each page has its own stray redactions.
+    const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+    async function runRunner(id) {
+      const pageH = Math.max(doc.offsetHeight, Math.round(innerHeight * 0.82));
+      doc.classList.add('flip');
+      doc.innerHTML = '<div class="rule"></div><div class="hdr">APPROVED FOR RELEASE 2026/12/04 : TK-WORLD-0001-XAVIERS</div>' +
+        '<div class="grid"><div class="ln"><span>0123456789</span></div></div><div class="ftr">- 1 -</div>';
+      const probe = doc.querySelector('.ln');
+      const chW = probe.firstChild.getBoundingClientRect().width / 10, lh = probe.getBoundingClientRect().height;
+      const grid = doc.querySelector('.grid');
+      const cols = Math.floor(grid.clientWidth / chW);
+      const rows = Math.max(12, Math.floor((pageH - (doc.offsetHeight - lh)) / lh));
+      doc.style.height = pageH + "px";
+
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(cols * chW / 2); cv.height = Math.round(rows * lh / 2);
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const inMask = (data, c, r) => {
+        const x = Math.floor(((c + 0.5) * chW) / 2), y = Math.floor(((r + 0.5) * lh) / 2);
+        return data[(y * cv.width + x) * 4 + 3] > 100;
+      };
+
+      const FRAMES = 36, FPS = 8;
+      for (let f = 0; f < FRAMES; f++) {
+        if (id !== run) return false;
+        drawRunner(ctx, cv.width, cv.height, f);
+        const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        let w = (f * 23) % CORPUS.length;
+        const lines = [];
+        for (let r = 0; r < rows; r++) {
+          const words = [];
+          let len = 0;
+          while (true) {
+            const word = CORPUS[w % CORPUS.length];
+            if (len + word.length > cols) break;
+            words.push({ word, c0: len });
+            len += word.length + 1; w++;
+          }
+          // Redact per character so thin limbs survive; sparse whole-word noise keeps it document-like.
+          const text = words.map(({ word }) => word).join(' ');
+          const on = [...text].map((_, c) => inMask(data, c, r));
+          words.forEach(({ word, c0 }, i) => { if (hash(f * 97 + r, i) < 0.015) for (let c = c0; c < c0 + word.length; c++) on[c] = true; });
+          let html = '', c = 0;
+          while (c < text.length) {
+            let e = c;
+            while (e < text.length && on[e] === on[c]) e++;
+            const chunk = text.slice(c, e);
+            html += on[c] ? `<span class="r">${chunk}</span>` : chunk;
+            c = e;
+          }
+          lines.push('<div class="ln">' + html + '</div>');
+        }
+        grid.innerHTML = lines.join('');
+        doc.querySelector('.ftr').textContent = `- ${f + 2} -`;
+        const stamp = f % 3 === 0 ? `<div class="stamp" style="top:${8 + hash(f, 1) * 10}%;right:${4 + hash(f, 2) * 8}%;transform:rotate(${-18 + hash(f, 3) * 14}deg)">CLASSIFIED</div>` : '';
+        doc.querySelector('.stamp')?.remove();
+        if (stamp) doc.insertAdjacentHTML('beforeend', stamp);
+        doc.style.transform = `translate(${rand(-3, 3)}px, ${rand(-3, 3)}px) rotate(${rand(-0.5, 0.5)}deg)`;
+        await new Promise((res) => setTimeout(res, reduce ? 250 : 1000 / FPS));
+      }
+      return id === run;
+    }
+
     async function runDoc(id) {
       buildDoc();
       docStage.classList.remove('hidden');
-      const toks = [...doc.querySelectorAll('.t')];
-      toks.forEach((t, k) => (t.style.transitionDelay = `${k * 6}ms`));
+      let toks = [...doc.querySelectorAll('.t')];
+      toks.forEach((t, k) => (t.style.transitionDelay = `${k * 10}ms`));
       await frame();
       doc.classList.add('in');
       await sleep(1300);
       doc.classList.add('redacted');
+      await sleep(1100);
+      if (id !== run) return false;
+
+      // pages start flipping and the redactions run
+      if (!(await runRunner(id))) return false;
+
+      // land back on the first page, already redacted
+      buildDoc();
+      doc.style.height = doc.style.transform = '';
+      doc.classList.add('instant', 'in', 'redacted');
+      toks = [...doc.querySelectorAll('.t')];
+      await frame();
+      doc.classList.remove('instant');
       await sleep(900);
       if (id !== run) return false;
 
@@ -403,7 +516,7 @@
       });
       await frame();
       targets.forEach((k, i) => {
-        k.style.transition = `transform 1.3s var(--ease-io) ${i * 120}ms`;
+        k.style.transition = `transform 2.2s var(--ease-io) ${i * 200}ms`;
         k.style.transform = '';
       });
       await sleep(400);
