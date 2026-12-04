@@ -100,9 +100,10 @@
     .doc.flip, .doc.instant, .doc.instant * { transition: none !important; }
     .doc .grid { overflow: hidden; }
     .doc .ln { white-space: pre; height: 1.75em; }
-    .doc.flip .grid { font-size: .8em; }
+    .doc.flip .grid { font-size: .8em; line-height: 1.3; }
+    .doc.flip .ln { height: 1.3em; }
     @media (min-width: 700px) { .doc.flip { max-width: 600px; } .doc.flip .grid { font-size: .72em; } }
-    .doc .ln .r { background: #000; color: #000; box-shadow: 0 .3em 0 #000, 0 -.25em 0 #000; }
+    .doc .ln .r { background: #000; color: #000; box-shadow: 0 .2em 0 #000, 0 -.2em 0 #000; }
     .doc .stamp {
       position: absolute; font: 26px "Archivo Black", sans-serif; letter-spacing: .08em; color: #111;
       border: 3px solid #111; padding: 2px 10px; opacity: .85; pointer-events: none;
@@ -375,30 +376,16 @@
       'Recommended action: follow the footsteps, enter the quad, and look around before the lights go out.'
     ).split(' ');
 
-    function drawRunner(ctx, W, H, phase) {
-      const S = H * 0.8, tau = Math.PI * 2, deg = Math.PI / 180;
-      const bob = -0.035 * S * Math.abs(Math.cos(tau * phase));
-      const hip = [W * 0.5 - 0.04 * S, H * 0.5 + 0.02 * S + bob];
-      // angle 0 = straight down, positive = forward (running to the right)
-      const go = (a, len, p) => [p[0] + Math.sin(a) * len * S, p[1] + Math.cos(a) * len * S];
-      const lean = 166 * deg;
-      const neck = go(lean, 0.3, hip), head = go(lean, 0.13, neck), shoulder = go(lean, 0.26, hip);
+    // Silhouette frames pre-rendered from avatar.glb's Avatar_Run clip (12 frames, 200x250 each).
+    const RUN_SPRITE = new Image();
+    RUN_SPRITE.src = '/runner.png';
+    const RUN_FRAMES = 12, RUN_W = 200, RUN_H = 250;
+
+    function drawRunner(ctx, W, H, frame) {
       ctx.clearRect(0, 0, W, H);
-      ctx.strokeStyle = ctx.fillStyle = '#000';
-      ctx.lineCap = ctx.lineJoin = 'round';
-      const seg = (pts, w) => { ctx.lineWidth = w * S; ctx.beginPath(); ctx.moveTo(...pts[0]); pts.slice(1).forEach((q) => ctx.lineTo(...q)); ctx.stroke(); };
-      seg([hip, neck], 0.2);
-      ctx.beginPath(); ctx.arc(head[0], head[1], 0.1 * S, 0, tau); ctx.fill();
-      for (const off of [0, 0.5]) {
-        const p = tau * (phase + off);
-        const thigh = (8 + 38 * Math.sin(p)) * deg;
-        const shin = thigh - (25 + 80 * Math.max(0, Math.cos(p))) * deg;
-        const knee = go(thigh, 0.25, hip), ankle = go(shin, 0.25, knee);
-        seg([hip, knee, ankle, go(shin + 95 * deg, 0.1, ankle)], 0.13);
-        const arm = -45 * Math.sin(p) * deg;
-        const elbow = go(arm, 0.16, shoulder);
-        seg([shoulder, elbow, go(arm + 100 * deg, 0.14, elbow)], 0.1);
-      }
+      if (!RUN_SPRITE.complete || !RUN_SPRITE.naturalWidth) return;
+      const h = H * 0.97, w = h * RUN_W / RUN_H * 1.1;
+      ctx.drawImage(RUN_SPRITE, (frame % RUN_FRAMES) * RUN_W, 0, RUN_W, RUN_H, (W - w) / 2, H - h - H * 0.02, w, h);
     }
 
     // Deterministic per-page noise so each page has its own stray redactions.
@@ -427,7 +414,7 @@
       const FRAMES = 36, FPS = 8;
       for (let f = 0; f < FRAMES; f++) {
         if (id !== run) return false;
-        drawRunner(ctx, cv.width, cv.height, (f % 8) / 8);
+        drawRunner(ctx, cv.width, cv.height, f);
         const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
         let w = (f * 23) % CORPUS.length;
         const lines = [];
@@ -440,14 +427,19 @@
             words.push({ word, c0: len });
             len += word.length + 1; w++;
           }
-          const hit = words.map(({ word, c0 }, i) => {
-            let n = 0;
-            for (let c = c0; c < c0 + word.length; c++) n += inMask(data, c, r);
-            return n / word.length >= 0.3 || hash(f * 97 + r, i) < 0.035;
-          });
-          lines.push('<div class="ln">' + words.map(({ word }, i) =>
-            hit[i] ? `<span class="r">${word}${hit[i + 1] ? ' ' : ''}</span>${hit[i + 1] ? '' : ' '}` : word + ' '
-          ).join('') + '</div>');
+          // Redact per character so thin limbs survive; sparse whole-word noise keeps it document-like.
+          const text = words.map(({ word }) => word).join(' ');
+          const on = [...text].map((_, c) => inMask(data, c, r));
+          words.forEach(({ word, c0 }, i) => { if (hash(f * 97 + r, i) < 0.015) for (let c = c0; c < c0 + word.length; c++) on[c] = true; });
+          let html = '', c = 0;
+          while (c < text.length) {
+            let e = c;
+            while (e < text.length && on[e] === on[c]) e++;
+            const chunk = text.slice(c, e);
+            html += on[c] ? `<span class="r">${chunk}</span>` : chunk;
+            c = e;
+          }
+          lines.push('<div class="ln">' + html + '</div>');
         }
         grid.innerHTML = lines.join('');
         doc.querySelector('.ftr').textContent = `- ${f + 2} -`;
