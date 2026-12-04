@@ -232,7 +232,7 @@
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const rand = (a, b) => a + Math.random() * (b - a);
     let run = 0; // bumps on skip/replay so stale timelines stop
-    const SLOW = 1.7; // global pacing: every pause in the intro is stretched by this
+    const SLOW = 1.2; // global pacing: every pause in the intro is stretched by this
     const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? ms * 0.35 : ms * SLOW));
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
@@ -251,7 +251,7 @@
       while (p < 100) {
         if (id !== run) return false;
         const slowZone = (p > 62 && p < 70) || p > 94;
-        p = Math.min(100, p + (slowZone ? rand(0.4, 1.4) : rand(0.6, 2.6)));
+        p = Math.min(100, p + (slowZone ? rand(0.4, 1.4) : rand(0.9, 3.6)));
         const v = Math.floor(p);
         count.textContent = String(v).padStart(3, '0');
         fill.style.transform = `scaleX(${p / 100})`;
