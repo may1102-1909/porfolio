@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Me — Tanmay's World</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0a0a0a;
+      --paper: #f4f4f1;
+      --ease-out: cubic-bezier(.16, 1, .3, 1);
+      --ease-io: cubic-bezier(.77, 0, .18, 1);
+      --tick: 12px;            /* px per quarter-year on the ruler */
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--paper); color: var(--ink);
+      font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 20px;
+      padding: 26px clamp(18px, 4vw, 48px) 0;
+      font-size: 11px; letter-spacing: .3em; text-transform: uppercase;
+    }
+    header a { color: inherit; text-decoration: none; opacity: .55; transition: opacity .3s; }
+    header a:hover { opacity: 1; }
+    header .brand { font-family: "Archivo Black", sans-serif; letter-spacing: .08em; font-size: 14px; opacity: 1; }
+
+    main {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 10px 0 40px; gap: 0;
+    }
+    h1 {
+      font-family: "Archivo Black", sans-serif; text-transform: uppercase; letter-spacing: -.02em;
+      font-size: clamp(28px, 4.2vw, 54px); line-height: 1; text-align: center; margin-bottom: 6px;
+    }
+    .kicker { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; opacity: .55; margin-bottom: 18px; text-align: center; }
+
+    /* ---- face ---- */
+    .face {
+      position: relative; width: min(300px, 62vw); aspect-ratio: 360 / 440;
+      user-select: none; -webkit-user-select: none;
+    }
+    .face img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+      pointer-events: none; -webkit-user-drag: none;
+    }
+
+    .pill {
+      margin-top: -14px; background: var(--ink); color: var(--paper);
+      font: 700 12px/1 "JetBrains Mono", monospace; letter-spacing: .08em;
+      padding: 7px 12px; border-radius: 999px; min-width: 74px; text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---- ruler slider ---- */
+    .ruler {
+      position: relative; width: min(560px, 92vw); height: 64px; margin-top: 14px;
+      overflow: hidden; cursor: grab; touch-action: pan-y; outline: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+              mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+    }
+    .ruler:active { cursor: grabbing; }
+    .ruler:focus-visible { box-shadow: 0 2px 0 var(--ink); }
+    .track { position: absolute; left: 50%; top: 0; height: 100%; will-change: transform; }
+    .tk {
+      position: absolute; bottom: 18px; width: 1.5px; height: 12px; background: var(--ink); opacity: .28;
+      transform: translateX(-50%);
+    }
+    .tk.major { height: 22px; opacity: .5; }
+    .tk .n {
+      position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
+      font-size: 10px; opacity: 0; transition: opacity .3s;
+    }
+    .ruler:hover .tk .n, .ruler:focus-visible .tk .n { opacity: .9; }
+    .needle {
+      position: absolute; left: 50%; bottom: 12px; width: 2.5px; height: 40px; background: var(--ink);
+      transform: translateX(-50%); border-radius: 2px; pointer-events: none;
+    }
+
+    /* ---- event (independent of the slider) ---- */
+    .event {
+      margin-top: 22px; width: min(520px, 90vw); text-align: center; min-height: 92px;
+    }
+    .event .yr { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; opacity: .5; }
+    .event .t {
+      font-family: "Archivo Black", sans-serif; text-transform: uppercase; font-size: clamp(18px, 2.2vw, 24px);
+      letter-spacing: -.01em; margin-top: 8px; line-height: 1.1;
+    }
+    .event .d { font-size: 13px; line-height: 1.6; opacity: .7; margin-top: 8px; }
+    .event > * { transition: opacity .35s var(--ease-out), transform .35s var(--ease-out); }
+    .event.swap > * { opacity: 0; transform: translateY(6px); }
+
+    .hint { margin-top: 14px; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; opacity: .4; }
+
+    @media (prefers-reduced-motion: reduce) { .event > * { transition: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">TANMAY</a>
+    <a href="/explore">← Explore</a>
+  </header>
+
+  <main>
+    <h1>About Me</h1>
+    <p class="kicker">Seventeen years, one face</p>
+
+    <div class="face" aria-hidden="true">
+      <img id="imgA" alt="">
+      <img id="imgB" alt="">
+    </div>
+    <div class="pill" id="pill">Age 17</div>
+
+    <div class="ruler" id="ruler" role="slider" tabindex="0" aria-label="Age" aria-valuemin="1" aria-valuemax="17" aria-valuenow="17">
+      <div class="track" id="track"></div>
+      <div class="needle"></div>
+    </div>
+
+    <section class="event" id="event" aria-live="polite">
+      <div class="yr" id="evYr"></div>
+      <div class="t" id="evT"></div>
+      <p class="d" id="evD"></p>
+    </section>
+    <p class="hint">Drag the ruler · ← → keys</p>
+  </main>
+
+  <script>
+    const MIN = 1, MAX = 17, STEPS = 4;          // frames exist for every quarter-year
+    const frame = (v) => `/about-me/frames/age-${String(Math.round(v * 100)).padStart(4, '0')}.webp`;
+
+    // One event per age. Placeholders until Tanmay sends the real moments.
+    const EVENTS = {
+      1:  ['', ''],
+      2:  ['', ''],
+      3:  ['', ''],
+      4:  ['', ''],
+      5:  ['', ''],
+      6:  ['', ''],
+      7:  ['', ''],
+      8:  ['', ''],
+      9:  ['', ''],
+      10: ['', ''],
+      11: ['', ''],
+      12: ['', ''],
+      13: ['', ''],
+      14: ['', ''],
+      15: ['', ''],
+      16: ['', ''],
+      17: ['Rebuilt St. Xavier\'s in 3D', 'Modelled the college quad stone by stone in Blender and put it on the web.'],
+    };
+
+    const $ = (s) => document.querySelector(s);
+    const ruler = $('#ruler'), track = $('#track'), pill = $('#pill');
+    const imgA = $('#imgA'), imgB = $('#imgB');
+    const tick = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tick'));
+
+    // ruler ticks
+    for (let i = MIN * STEPS; i <= MAX * STEPS; i++) {
+      const el = document.createElement('div');
+      const major = i % STEPS === 0;
+      el.className = 'tk' + (major ? ' major' : '');
+      el.style.left = `calc(${i / STEPS - MIN} * ${STEPS} * var(--tick))`;
+      if (major) el.innerHTML = `<span class="n">${i / STEPS}</span>`;
+      track.appendChild(el);
+    }
+
+    // preload every frame so dragging never flickers
+    const cache = [];
+    for (let i = MIN * STEPS; i <= MAX * STEPS; i++) { const im = new Image(); im.src = frame(i / STEPS); cache.push(im); }
+
+    let value = MAX, target = MAX, shownAge = null, raf = 0;
+
+    function render() {
+      track.style.transform = `translateX(${-(value - MIN) * STEPS * tick()}px)`;
+      // cross-fade the two nearest quarter-year frames for a continuous morph
+      const q = (value - MIN) * STEPS, i0 = Math.floor(q), f = q - i0;
+      const a = MIN + i0 / STEPS, b = Math.min(MAX, a + 1 / STEPS);
+      const sa = frame(a), sb = frame(b);
+      if (imgA.dataset.src !== sa) { imgA.src = sa; imgA.dataset.src = sa; }
+      if (imgB.dataset.src !== sb) { imgB.src = sb; imgB.dataset.src = sb; }
+      imgB.style.opacity = f.toFixed(3);
+      const age = Math.round(value);
+      pill.textContent = `Age ${age}`;
+      ruler.setAttribute('aria-valuenow', age);
+      if (age !== shownAge) { shownAge = age; showEvent(age); }
+    }
+
+    // The event text is driven by the integer age but never feeds back into the slider.
+    let evTimer;
+    function showEvent(age) {
+      const [t, d] = EVENTS[age] || ['', ''];
+      const ev = $('#event');
+      ev.classList.add('swap');
+      clearTimeout(evTimer);
+      evTimer = setTimeout(() => {
+        $('#evYr').textContent = `Age ${age}`;
+        $('#evT').textContent = t || 'A memory from this year';
+        $('#evD').textContent = d || (t ? '' : 'Coming soon.');
+        ev.classList.remove('swap');
+      }, 160);
+    }
+
+    function animate() {
+      value += (target - value) * 0.22;
+      if (Math.abs(target - value) < 0.002) value = target;
+      render();
+      raf = value === target ? 0 : requestAnimationFrame(animate);
+    }
+    const go = (v) => { target = Math.min(MAX, Math.max(MIN, v)); if (!raf) raf = requestAnimationFrame(animate); };
+
+    // drag
+    let dragX = null, dragStart = 0;
+    ruler.addEventListener('pointerdown', (e) => { dragX = e.clientX; dragStart = target; ruler.setPointerCapture(e.pointerId); });
+    ruler.addEventListener('pointermove', (e) => {
+      if (dragX === null) return;
+      go(dragStart - (e.clientX - dragX) / (STEPS * tick()));
+    });
+    const end = () => { if (dragX === null) return; dragX = null; go(Math.round(target)); };
+    ruler.addEventListener('pointerup', end);
+    ruler.addEventListener('pointercancel', end);
+
+    // wheel / trackpad
+    let wheelSnap;
+    ruler.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      go(target + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / (STEPS * tick()));
+      clearTimeout(wheelSnap); wheelSnap = setTimeout(() => go(Math.round(target)), 140);
+    }, { passive: false });
+
+    // keyboard
+    ruler.addEventListener('keydown', (e) => {
+      const k = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+      if (k) { e.preventDefault(); go(Math.round(target) + k); }
+      if (e.key === 'Home') { e.preventDefault(); go(MIN); }
+      if (e.key === 'End') { e.preventDefault(); go(MAX); }
+    });
+
+    window.addEventListener('resize', render);
+    render();
+  </script>
+</body>
+</html>
