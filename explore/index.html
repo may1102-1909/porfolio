@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore — Tanmay's World</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="prefetch" href="/projects/">
+  <style>
+    :root {
+      --ink: #0a0a0a;
+      --paper: #f4f4f1;
+      --ease-out: cubic-bezier(.16, 1, .3, 1);
+      --ease-io: cubic-bezier(.77, 0, .18, 1);
+      --gap: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--paper); color: var(--ink);
+      font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+      -webkit-font-smoothing: antialiased;
+      display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+    }
+    body::after {
+      content: ""; position: fixed; inset: -50%; pointer-events: none; z-index: 50; opacity: .06;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grain 1s steps(6) infinite;
+    }
+    @keyframes grain {
+      0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); }
+      40% { transform: translate(2%, -4%); } 60% { transform: translate(-4%, -1%); }
+      80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+    }
+
+    header {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 20px;
+      padding: 26px clamp(18px, 4vw, 48px) 18px;
+      font-size: 11px; letter-spacing: .3em; text-transform: uppercase;
+    }
+    header a { color: inherit; text-decoration: none; opacity: .55; transition: opacity .3s; }
+    header a:hover { opacity: 1; }
+    header .brand { font-family: "Archivo Black", sans-serif; letter-spacing: .08em; font-size: 14px; opacity: 1; }
+
+    main {
+      flex: 1; display: grid; gap: var(--gap);
+      padding: 0 clamp(18px, 4vw, 48px) clamp(18px, 4vw, 40px);
+      grid-template-columns: 1.25fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      grid-template-areas:
+        "projects experience about"
+        "projects philosophy contact";
+    }
+
+    .box {
+      --c: #0e3b5c; --fg: var(--paper);
+      position: relative; overflow: hidden; isolation: isolate;
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 200px; padding: clamp(18px, 2.4vw, 30px);
+      border: 2px solid var(--ink); background: transparent; color: var(--ink);
+      text-decoration: none; text-align: left; font: inherit; cursor: pointer; container-type: inline-size;
+      opacity: 0; transform: translateY(18px);
+      animation: rise .9s var(--ease-out) forwards;
+      transition: color .5s var(--ease-io), border-color .5s var(--ease-io);
+    }
+    .box::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c);
+      transform: scaleY(0); transform-origin: bottom; transition: transform .55s var(--ease-io);
+    }
+    .box:hover, .box:focus-visible { color: var(--fg); border-color: var(--c); outline: none; }
+    .box:hover::before, .box:focus-visible::before { transform: scaleY(1); }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+
+    /* cold palette: deep sea, glacier teal, cobalt, indigo dusk, ice */
+    .projects   { grid-area: projects;   --c: #0e3b5c; animation-delay: .05s; }
+    .experience { grid-area: experience; --c: #1f7a8c; animation-delay: .15s; }
+    .about      { grid-area: about;      --c: #2f4f9e; animation-delay: .25s; }
+    .philosophy { grid-area: philosophy; --c: #3d3b7a; animation-delay: .35s; }
+    .contact    { grid-area: contact;    --c: #9cc9de; --fg: var(--ink); animation-delay: .45s; }
+
+    .top { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .3em; text-transform: uppercase; }
+    .top .tag { opacity: .6; transition: opacity .4s; }
+    .box:hover .tag { opacity: 1; }
+    .title {
+      font-family: "Archivo Black", sans-serif; text-transform: uppercase; letter-spacing: -.02em; line-height: .92;
+      font-size: min(11.5cqi, 58px);
+    }
+    .projects .title { font-size: min(14.5cqi, 104px); }
+    .bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 18px; }
+    .desc { font-size: 12px; line-height: 1.6; letter-spacing: .04em; max-width: 32ch; opacity: .7; }
+    .arrow { font-size: 22px; transition: transform .5s var(--ease-io); }
+    .box:hover .arrow { transform: translate(6px, -6px); }
+
+    .soon {
+      position: absolute; left: 50%; top: clamp(12px, 2vw, 24px); transform: translateX(-50%) rotate(-4deg); white-space: nowrap;
+      border: 2px solid currentColor; padding: 4px 10px; font-size: 11px; letter-spacing: .3em;
+      opacity: 0; transition: opacity .3s;
+    }
+    .box.show-soon .soon { opacity: 1; }
+
+    footer {
+      padding: 0 clamp(18px, 4vw, 48px) 22px; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; opacity: .4;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr 1fr; grid-template-rows: auto;
+        grid-template-areas: "projects projects" "experience about" "philosophy contact";
+      }
+      .projects { min-height: 260px; }
+    }
+    @media (max-width: 560px) {
+      main { grid-template-columns: 1fr; grid-template-areas: "projects" "experience" "about" "philosophy" "contact"; }
+      .box { min-height: 150px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .box { animation: none; opacity: 1; transform: none; }
+      body::after { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">TANMAY</a>
+    <span>Explore — pick a door</span>
+  </header>
+
+  <main>
+    <a class="box projects" href="/projects">
+      <div class="top"><span>01</span><span class="tag">3D · Blender · Web</span></div>
+      <div class="title">Projects</div>
+      <div class="bottom"><p class="desc">Walk through St. Xavier's College, Mumbai — rebuilt stone by stone in 3D.</p><span class="arrow">↗</span></div>
+    </a>
+    <button class="box experience" type="button">
+      <div class="top"><span>02</span><span class="tag">Work</span></div>
+      <div class="title">Experience</div>
+      <div class="bottom"><p class="desc">Where I've built, shipped and learned.</p><span class="arrow">↗</span></div>
+      <span class="soon">COMING SOON</span>
+    </button>
+    <button class="box about" type="button">
+      <div class="top"><span>03</span><span class="tag">Me</span></div>
+      <div class="title">About Me</div>
+      <div class="bottom"><p class="desc">The person behind the worlds.</p><span class="arrow">↗</span></div>
+      <span class="soon">COMING SOON</span>
+    </button>
+    <button class="box philosophy" type="button">
+      <div class="top"><span>04</span><span class="tag">Why</span></div>
+      <div class="title">My Philosophy</div>
+      <div class="bottom"><p class="desc">Age is just a number.</p><span class="arrow">↗</span></div>
+      <span class="soon">COMING SOON</span>
+    </button>
+    <button class="box contact" type="button">
+      <div class="top"><span>05</span><span class="tag">Say hi</span></div>
+      <div class="title">Contact</div>
+      <div class="bottom"><p class="desc">Let's build something.</p><span class="arrow">↗</span></div>
+      <span class="soon">COMING SOON</span>
+    </button>
+  </main>
+
+  <footer>© Tanmay's World</footer>
+
+  <script>
+    // Sections without a page yet flash a "coming soon" stamp instead of navigating.
+    document.querySelectorAll('button.box').forEach((b) => {
+      let t;
+      b.addEventListener('click', () => {
+        b.classList.add('show-soon');
+        clearTimeout(t);
+        t = setTimeout(() => b.classList.remove('show-soon'), 1600);
+      });
+    });
+  </script>
+</body>
+</html>

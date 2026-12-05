@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "mkdir -p dist/projects && cp index.html runner.png quad.glb avatar.glb quad_reconstruction_tutorial.mp4 dist/ && cp projects/index.html dist/projects/",
+  "buildCommand": "mkdir -p dist/projects dist/explore && cp index.html runner.png quad.glb avatar.glb quad_reconstruction_tutorial.mp4 dist/ && cp projects/index.html dist/projects/ && cp explore/index.html dist/explore/",
   "outputDirectory": "dist",
   "headers": [
     {
